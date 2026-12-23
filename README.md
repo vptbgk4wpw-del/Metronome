@@ -52,3 +52,24 @@ Lokalnie (komputer): `python3 -m http.server` w folderze repo, potem `http://loc
 ## Źródła i uwagi o rytmach
 
 Zobacz [SOURCES.md](SOURCES.md).
+
+## Tanbur: nauka gry z wideo
+
+Osobna strona w folderze [`tanbur/`](tanbur/), czyli adres `https://<użytkownik>.github.io/<repo>/tanbur/` (lokalnie `http://localhost:8000/tanbur/`). Otwierasz plik wideo z tanburem, a program rozpisuje go na progi.
+
+| Element | Działanie |
+|---|---|
+| Otwórz / Nagrania | plik wideo lub audio; nagrania, pętle i poprawki zostają w pamięci przeglądarki na tym urządzeniu, nic nie jest wysyłane |
+| Wideo | dwa palce lub kółko = przybliżenie (np. na gryf), dwukrotne dotknięcie = zbliżenie / całość, „Lustro” = odbicie |
+| Gryf | 14 progów, podwójna struna melodyczna u góry, niższa na dole. Czerwona kropka = teraz, pusta = następny próg, czarne = progi użyte w pętli |
+| Nuty | cyfra = próg, długość kreski = czas, poprzeczne kreski = szybkie uderzenia (szorr). Przeciągnij, aby przewijać; dwa palce / kółko = skala; **dotknij nuty**, aby ją poprawić, podzielić lub usunąć |
+| Pasek nagrania | przeciągnij = zaznacz pętlę (przyciąga do początku nuty), dotknij = przejdź. „A” / „B” ustawia początek / koniec w bieżącym miejscu, „Zapisz” dodaje numerowany fragment |
+| Tempo | 25–150 % bez zmiany wysokości |
+| Tonika | dźwięk pustej struny. Zmiana transponuje nagranie do Twojego stroju (progi zostają te same); pierwszy krok wyrównuje do A = 440. „Tonika ↗” = korekta rozpoznanego stroju |
+| Klawiatura | spacja, ←→ = 1 s, ↑↓ = tempo (lub próg zaznaczonej nuty), A, B, L = pętla, Home |
+
+**Instagram:** strona nie może sama pobrać rolki, więc najpierw zapisz ją jako plik i otwórz.
+
+**Dokładność:** transkrypcja jest automatyczna i była sprawdzana na syntetycznych frazach (`tanbur/test/`), nie na prawdziwych nagraniach. Zakłada melodię na strunie melodycznej i progi co pół tonu; odchyłka w centach obok nazwy dźwięku pokazuje faktyczną intonację. Śpiew, daf albo drugi instrument w tle pogarszają wynik. Jeśli wszystkie progi są przesunięte, popraw pustą strunę w „Tonika ↗”.
+
+Testy: `node tanbur/test/transcribe.test.js` i `node tanbur/test/stretch.test.js`.

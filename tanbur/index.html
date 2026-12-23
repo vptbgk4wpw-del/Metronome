@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tanbur">
+<meta name="description" content="Nauka gry na perskim tanburze z wideo: transkrypcja, gryf, pętle, tempo i tonika.">
+<title>Tanbur</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="tanbur.css">
+</head>
+<body>
+<main class="app" id="app" data-state="empty">
+
+  <header class="top">
+    <h1 class="brand">Tanbur</h1>
+    <span class="top-links">
+      <button class="link" id="openLib">Nagrania</button>
+      <label class="link file">Otwórz<input type="file" id="file" accept="video/*,audio/*"></label>
+    </span>
+  </header>
+
+  <section class="empty" id="empty">
+    <label class="drop file">
+      <span class="big">Otwórz wideo</span>
+      <span class="sub">Plik z telefonu lub komputera. Zostaje na tym urządzeniu.</span>
+      <input type="file" accept="video/*,audio/*" id="file2">
+    </label>
+    <p class="note">Rolkę z Instagrama najpierw zapisz jako plik: strony nie mogą pobierać wideo z Instagrama.</p>
+  </section>
+
+  <div class="work">
+    <section class="video" id="videoBox" aria-label="Wideo: przybliż dwoma palcami lub kółkiem, przesuń, dwukrotne dotknięcie = całość">
+      <video id="video" muted playsinline preload="auto"></video>
+      <button class="link mirror" id="mirror" aria-pressed="false">Lustro</button>
+    </section>
+
+    <section class="now">
+      <span class="fretnum" id="nowFret">–</span>
+      <span class="nowtext"><span id="nowNote"></span><span id="nowCents" class="mute"></span></span>
+      <span class="status" id="status" role="status"></span>
+    </section>
+
+    <svg class="neck" id="neck" viewBox="0 0 720 112" role="img" aria-label="Gryf tanburu, 14 progów"></svg>
+
+    <canvas class="tab" id="tab" aria-label="Nuty: przeciągnij, aby przewinąć; dotknij nuty, aby ją poprawić"></canvas>
+    <canvas class="over" id="over" aria-label="Całe nagranie: przeciągnij, aby zaznaczyć fragment"></canvas>
+
+    <section class="row" id="loopRow">
+      <button class="link ink" id="setA" title="Początek pętli tutaj">A <span id="tA">–</span></button>
+      <button class="link ink" id="setB" title="Koniec pętli tutaj">B <span id="tB">–</span></button>
+      <span class="chips" id="chips"></span>
+      <button class="link" id="saveLoop" hidden>Zapisz</button>
+      <button class="link" id="dropLoop" hidden>Usuń</button>
+    </section>
+    <section class="row" id="noteRow" hidden>
+      <span class="label">Próg</span>
+      <button class="mini" id="fretDown" aria-label="Próg niżej">−</button>
+      <span class="val" id="fretVal">0</span>
+      <button class="mini" id="fretUp" aria-label="Próg wyżej">+</button>
+      <button class="link" id="splitNote" title="Podziel nutę w miejscu odtwarzania">Podziel</button>
+      <button class="link" id="delNote">Usuń</button>
+      <button class="link ink end" id="noteDone">Gotowe</button>
+    </section>
+
+    <section class="dials">
+      <div class="dial">
+        <div class="dial-head"><span class="label">Tempo</span><button class="link" id="tempoReset">100 %</button></div>
+        <div class="dial-main">
+          <button class="mini" id="tempoDown" aria-label="Wolniej">−</button>
+          <output class="num" id="tempo">100</output>
+          <button class="mini" id="tempoUp" aria-label="Szybciej">+</button>
+        </div>
+      </div>
+      <div class="dial">
+        <div class="dial-head"><button class="link label" id="openTune">Tonika</button><button class="link" id="tonicReset" title="Tonika oryginału">–</button></div>
+        <div class="dial-main">
+          <button class="mini" id="tonicDown" aria-label="Tonika niżej">−</button>
+          <output class="num" id="tonic">–</output>
+          <button class="mini" id="tonicUp" aria-label="Tonika wyżej">+</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <button class="ctl" id="back" aria-label="Wróć na początek">Od 0</button>
+      <button class="ctl toggle" id="loop" aria-pressed="false">Pętla</button>
+      <button class="ctl play" id="play" aria-pressed="false">Start</button>
+    </footer>
+  </div>
+</main>
+
+<div class="sheet" id="lib" role="dialog" aria-modal="true" aria-labelledby="libTitle" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-head"><h2 id="libTitle">Nagrania</h2><button class="link" data-close>Zamknij</button></header>
+    <ol class="sheet-list" id="libList"></ol>
+  </div>
+</div>
+
+<div class="sheet" id="tune" role="dialog" aria-modal="true" aria-labelledby="tuneTitle" hidden>
+  <div class="sheet-inner">
+    <header class="sheet-head"><h2 id="tuneTitle">Strój w nagraniu</h2><button class="link" data-close>Zamknij</button></header>
+    <p class="note">Program sam rozpoznaje pustą strunę melodyczną. Jeśli progi są przesunięte, popraw ją tutaj; nuty policzą się od nowa.</p>
+    <div class="field">
+      <span class="label">Pusta struna</span>
+      <span class="dial-main narrow">
+        <button class="mini" id="openDown" aria-label="Niżej">−</button>
+        <output class="num small" id="openVal">–</output>
+        <button class="mini" id="openUp" aria-label="Wyżej">+</button>
+      </span>
+    </div>
+    <div class="field">
+      <span class="label">Struna niższa</span>
+      <span class="seg" id="lower">
+        <button data-v="5" aria-pressed="false">kwarta</button>
+        <button data-v="7" aria-pressed="true">kwinta</button>
+        <button data-v="2" aria-pressed="false">sekunda</button>
+      </span>
+    </div>
+    <div class="field"><button class="link ink" id="auto">Rozpoznaj automatycznie</button><button class="link ink" id="apply">Policz nuty od nowa</button></div>
+    <p class="note">Ręczne poprawki nut zostaną zastąpione.</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

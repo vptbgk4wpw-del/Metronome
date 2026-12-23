@@ -1,0 +1,108 @@
+/* Tanbur — dodatki do ../styles.css */
+[hidden] { display: none !important; }
+.app { max-width: 640px; height: 100vh; height: 100dvh; min-height: 0; }
+.app[data-state="empty"] .work { display: none; }
+.app:not([data-state="empty"]) .empty { display: none; }
+.top-links { display: flex; gap: 18px; }
+.file { position: relative; cursor: pointer; }
+.file input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 0; }
+.file:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
+.link.ink { color: var(--ink); }
+.mute { color: var(--mute); }
+
+.empty { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-bottom: 12vh; }
+.drop { display: flex; flex-direction: column; gap: 8px; padding: 28px 16px; background: var(--ink); color: var(--bg); }
+.drop .big { font-size: clamp(32px, 9vw, 48px); font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.drop .sub { font-size: 14px; opacity: .75; }
+
+.work { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.video {
+  position: relative; flex: 1 1 0; min-height: 110px; overflow: hidden;
+  margin: 0 calc(var(--gutter) * -1); background: #000;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.video video { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.mirror { position: absolute; right: 0; bottom: 0; padding: 10px var(--gutter); color: #fff; opacity: .7; font-size: 12px; }
+.mirror[aria-pressed="true"] { opacity: 1; font-weight: 700; }
+.app[data-kind="audio"] .video { flex: 0 0 0; min-height: 0; }
+.app[data-kind="audio"] .now { margin-top: auto; }
+
+.now { display: flex; align-items: baseline; gap: 10px; padding: 6px 0 0; height: 46px; }
+.fretnum { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; min-width: 46px; font-variant-numeric: tabular-nums; }
+.nowtext { display: flex; gap: 8px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.status { margin-left: auto; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; text-align: right; }
+.status.err { color: var(--red); }
+
+.neck { display: block; width: 100%; height: auto; overflow: visible; font-family: var(--font); flex: none; }
+.neck .wood { fill: var(--cell); }
+.neck .fret { stroke: var(--mute); stroke-width: 1.5; }
+.neck .nut { stroke: var(--ink); stroke-width: 6; }
+.neck .str { stroke: var(--ink); stroke-width: 1.4; }
+.neck .str.low { stroke-width: 2.4; }
+.neck text { font-size: 17px; fill: var(--mute); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.neck text.used { fill: var(--ink); font-weight: 700; }
+.neck .used-dot { fill: var(--ink); }
+.neck .next-dot { fill: var(--bg); stroke: var(--red); stroke-width: 3; }
+.neck .now-dot { fill: var(--red); }
+
+.tab, .over { display: block; width: calc(100% + 2 * var(--gutter)); margin: 0 calc(var(--gutter) * -1); touch-action: none; cursor: pointer; flex: none; }
+.tab { height: 118px; border-top: 1px solid var(--hair); }
+.over { height: 48px; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+
+.row { display: flex; align-items: center; gap: 14px; min-height: 42px; }
+.row .link { font-variant-numeric: tabular-nums; padding: 8px 0; white-space: nowrap; }
+.row .end { margin-left: auto; }
+.chips { display: flex; gap: 6px; flex: 1; overflow-x: auto; scrollbar-width: none; justify-content: flex-end; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; min-width: 32px; height: 32px; border: 1px solid var(--hair); font-size: 13px; font-variant-numeric: tabular-nums; }
+.chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 700; }
+.mini { width: 38px; height: 38px; border: 1px solid var(--ink); font-size: 20px; font-weight: 300; line-height: 1; flex: none; }
+.row .mini { width: 34px; height: 34px; }
+.mini:active { background: var(--ink); color: var(--bg); }
+.val { min-width: 24px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.dials { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--hair); padding-top: 4px; }
+.dial-head .link { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dial-head { display: flex; justify-content: space-between; align-items: baseline; }
+.dial-head .label { color: var(--ink); text-decoration: none; }
+#openTune::after { content: " ↗"; font-weight: 400; color: var(--mute); }
+.dial-main { display: flex; justify-content: space-between; align-items: center; }
+.num { font-size: 36px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; padding: 4px 6px; }
+.num.small { font-size: 22px; letter-spacing: -0.02em; cursor: default; }
+.narrow { gap: 12px; }
+.controls { position: static; flex: none; }
+.ctl { height: 58px; }
+.field { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.sheet-list li { display: flex; align-items: center; border-bottom: 1px solid var(--hair); }
+.sheet-list li button { border: 0; }
+.sheet-list li .del { width: auto; display: block; color: var(--mute); font-size: 13px; padding: 13px 0 13px 12px; }
+.sheet-list .nm { overflow-wrap: anywhere; }
+
+@media (max-height: 700px) {
+  .tab { height: 92px; } .over { height: 40px; } .ctl { height: 50px; } .num { font-size: 30px; } .now { height: 38px; } .fretnum { font-size: 32px; }
+}
+/* poziomo / szeroko: wideo po lewej, nauka po prawej */
+@media (min-width: 900px) and (min-height: 560px), (orientation: landscape) and (min-width: 700px) {
+  .app { max-width: 1280px; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 24px; grid-auto-rows: min-content; grid-template-rows: auto auto minmax(92px, 1fr) auto auto auto auto; }
+  .app[data-kind="audio"] .work { grid-template-columns: 1fr; }
+  .app[data-kind="audio"] .video { display: none; }
+  .app[data-kind="audio"] .work > * { grid-column: 1; }
+  .work > * { grid-column: 2; }
+  .video { grid-column: 1; grid-row: 1 / -1; margin: 0 0 0 calc(var(--gutter) * -1); }
+  .tab, .over { width: 100%; margin: 0; }
+  .tab { height: 100%; min-height: 0; }
+  .neck { max-height: 110px; }
+  .controls { margin: 10px 0 0; align-self: end; }
+}
+/* telefon poziomo: wszystko na jednym ekranie */
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 600px) {
+  .app { padding-top: 6px; padding-left: max(var(--gutter), env(safe-area-inset-left)); padding-right: max(var(--gutter), env(safe-area-inset-right)); }
+  .top { padding-bottom: 4px; }
+  .work { grid-template-rows: auto auto minmax(56px, 1fr) auto auto auto auto; }
+  .now { height: 30px; padding-top: 2px; } .fretnum { font-size: 26px; }
+  .over { height: 28px; } .row { min-height: 36px; }
+  .dial { display: flex; align-items: center; gap: 8px; } .dial-head { flex-direction: column; } .dial-head .link { padding: 0; font-size: 12px; } .dial-main { flex: 1; }
+  .dials { gap: 14px; } .num { font-size: 22px; padding: 2px; } .mini, .row .mini { width: 32px; height: 32px; }
+  .controls { margin-top: 4px; } .ctl { height: 42px; font-size: 15px; }
+}
