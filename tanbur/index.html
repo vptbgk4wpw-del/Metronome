@@ -23,17 +23,28 @@
     <h1 class="brand">Tanbur</h1>
     <span class="top-links">
       <button class="link" id="openLib">Nagrania</button>
-      <label class="link file">Otwórz<input type="file" id="file" accept="video/*,audio/*"></label>
+      <button class="link" id="openNew">Otwórz</button>
     </span>
   </header>
 
   <section class="empty" id="empty">
-    <label class="drop file">
-      <span class="big">Otwórz wideo</span>
-      <span class="sub">Plik z telefonu lub komputera. Zostaje na tym urządzeniu.</span>
-      <input type="file" accept="video/*,audio/*" id="file2">
-    </label>
-    <p class="note">Rolkę z Instagrama najpierw zapisz jako plik: strony nie mogą pobierać wideo z Instagrama.</p>
+    <form class="drop" id="linkForm">
+      <label class="big" for="link">Wklej link</label>
+      <span class="linkline">
+        <input type="text" id="link" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="instagram.com/reel/…">
+        <button id="linkGo">Pobierz</button>
+      </span>
+      <span class="sub" id="linkMsg" role="status">Instagram, YouTube i inne serwisy.</span>
+      <button type="button" class="alt-go" id="useCookies" hidden>Użyj mojego logowania z Chrome</button>
+    </form>
+    <div class="help" id="help" hidden>
+      <p><b>Linki wymagają programu na komputerze.</b> Przeglądarka nie pozwala stronie pobierać z Instagrama.</p>
+      <p><a id="localLink" href="http://localhost:8765/tanbur/">Mam już program: otwórz ten link w nim</a></p>
+      <p>Pierwszy raz na Macu: otwórz Terminal, wklej polecenie i naciśnij Enter.</p>
+      <p><code id="cmd">curl -fsSL https://raw.githubusercontent.com/vptbgk4wpw-del/Metronome/main/tanbur/instaluj.sh | bash</code></p>
+      <button class="link ink" id="copyCmd">Kopiuj polecenie</button>
+    </div>
+    <label class="link ink file" id="fileLabel">albo otwórz plik z tego urządzenia<input type="file" accept="video/*,audio/*" id="file"></label>
   </section>
 
   <div class="work">

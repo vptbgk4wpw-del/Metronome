@@ -9,6 +9,7 @@
   const FFT_N = 4096, WIN = 2048, FMAX = 4500;
 
   const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
   const ftom = (f) => 69 + 12 * Math.log2(f / 440);
 
   /* ---------- FFT (radix-2, w miejscu) ---------- */
@@ -230,6 +231,18 @@
     return Math.atan2(sy, sx) / (2 * Math.PI);
   }
 
+  /* odstęp niższej struny z jej alikwotów 5, 7 i 9: telefony obcinają bas, więc tonu podstawowego często nie ma,
+     a te alikwoty nie pokrywają się z żadnym progiem */
+  function droneTrace(spec, idx, m) {
+    let sum = 0;
+    for (const h of [5, 7, 9]) {
+      const f = mtof(m) * h; let hit = 0;
+      for (const t of idx) { const q = peakNear(spec, t, f, 45); if (q && Math.abs(1200 * Math.log2(q.f / f)) < 15) hit++; }
+      sum += hit / idx.length / 3;
+    }
+    return sum;
+  }
+
   /* pusta struna melodyczna + odstęp niższej struny */
   function estimateOpen(spec) {
     const off = tuningOffset(spec);
@@ -256,6 +269,8 @@
       for (let p = 0; p < pitches.length; p++) { const q = H[p * T + t] / s; mean[p] += q / T; if (q > 0.06) cont[p] += 1 / T; }
     }
     const at = (a, m) => (m >= LO && m <= HI ? a[m - LO] : 0);
+    const trace = {};
+    for (let m = 41; m <= 60; m++) trace[m] = clamp01((droneTrace(spec, idx, m + off) - 0.35) / 0.4);
     let best = null;
     for (let o = 48; o <= 65; o++) {
       let inside = 0, below = 0;
@@ -263,7 +278,7 @@
       for (let m = LO; m < o; m++) below += at(mean, m);
       for (const lower of [5, 7]) {
         const low = at(mean, o - lower);
-        const drone = Math.min(1, at(cont, o - lower));
+        const drone = Math.max(clamp01(at(cont, o - lower)), trace[o - lower] || 0);
         const score = inside + low - 2.5 * (below - low) + 0.9 * drone + 0.35 * Math.min(1, at(cont, o) / 0.12);
         if (!best || score > best.score) best = { o, lower, score };
       }
@@ -290,26 +305,29 @@
         if (!q || q.a < 0.05 * mx) H[k * T + t] *= 0.25;
       }
     }
-    // próg 0–2 i 12–14 dzieli oktawa: rozstrzyga obecność składowej podstawowej niższej nuty
+    // próg 0–2 i 12–14 dzieli oktawa: rozstrzyga składowa podstawowa niższej nuty albo (gdy telefon obciął bas) jej piąty alikwot
     for (let k = 0; k + 12 <= FRETS; k++) {
       const b0 = Math.round(mtof(open + k) / spec.binHz), b1 = Math.round(2 * mtof(open + k) / spec.binHz);
+      const [b4, b5, b6] = [4, 5, 6].map((h) => Math.round(h * mtof(open + k) / spec.binHz));
       const amp = (t, b) => Math.max(spec.V[t * spec.bins + b - 1], spec.V[t * spec.bins + b], spec.V[t * spec.bins + b + 1]);
       for (let t = 0; t < T; t++) {
         const lo = k * T + t, hi = (k + 12) * T + t;
-        if (amp(t, b0) > 0.3 * amp(t, b1)) { H[lo] += H[hi]; H[hi] = 0; }
+        if (amp(t, b0) > 0.3 * amp(t, b1) || (amp(t, b0) > 0.08 * amp(t, b1) && amp(t, b5) > 0.4 * Math.max(amp(t, b4), amp(t, b6)))) { H[lo] += H[hi]; H[hi] = 0; }
       }
     }
 
     // druga i trzecia składowa burdonu wypadają dokładnie na progach 12−lower i 19−lower:
     // liczy się tylko to, czego burdon sam nie tłumaczy
-    for (const [q, h, floor] of [[12 - lower, 2, 0.3], [19 - lower, 3, 0.6]]) {
+    for (const [q, h, floor] of [[12 - lower, 2, 0.45], [19 - lower, 3, 0.65]]) {
       if (q > FRETS) continue;
-      const f = mtof(open - lower), b0 = Math.round(f / spec.binHz), b1 = Math.round(h * f / spec.binHz), r = [];
+      const f = mtof(open - lower), b1 = Math.round(h * f / spec.binHz), r = [];
       const amp = (t, b) => Math.max(spec.V[t * spec.bins + b - 1], spec.V[t * spec.bins + b], spec.V[t * spec.bins + b + 1]);
-      for (let t = 0; t < T; t++) if (spec.energy[t] > ref * 0.12) r.push(amp(t, b1) / (amp(t, b0) + 1e-9));
+      // siła burdonu z tonu podstawowego i alikwotów, których nie daje żaden próg
+      const parts = [1, 5, 7].map((k) => Math.round(k * f / spec.binHz)), base = (t) => parts.reduce((a, b) => a + amp(t, b), 1e-9);
+      for (let t = 0; t < T; t++) if (spec.energy[t] > ref * 0.12) r.push(amp(t, b1) / base(t));
       r.sort((a, b) => a - b);
-      const R = 2 * (r[Math.floor(r.length * 0.25)] || 0);
-      for (let t = 0; t < T; t++) H[q * T + t] *= floor + (1 - floor) * Math.max(0, 1 - R * amp(t, b0) / (amp(t, b1) + 1e-9));
+      const R = 1.3 * (r[Math.floor(r.length * 0.25)] || 0);
+      for (let t = 0; t < T; t++) H[q * T + t] *= floor + (1 - floor) * Math.max(0, 1 - R * base(t) / (amp(t, b1) + 1e-9));
     }
 
     const near = new Float32Array(T);

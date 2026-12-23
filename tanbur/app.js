@@ -117,7 +117,7 @@
     if (saveT) saveNow();
     if (S) stop();
     S = meta; buf = null; peaks = null; sel = -1; pos = 0; dur = 0; view.s = 1; view.x = view.y = 0; stored = false;
-    app.dataset.state = 'open'; app.dataset.kind = 'video';
+    app.dataset.state = 'open'; app.dataset.kind = 'video'; $('openNew').textContent = 'Otwórz';
     if (url) URL.revokeObjectURL(url);
     video.src = url = URL.createObjectURL(blob);
     renderAll(); status('Wczytuję…');
@@ -167,6 +167,46 @@
     } finally { s.disconnect(); p.disconnect(); }
     if (at <= 0) throw new Error('cisza');
     return x;
+  }
+
+  /* ---------- wideo z linku: pobiera pomocnik.py na tym samym komputerze ---------- */
+  function tidy(text) {
+    let t = (text || '').trim(); if (!/^https?:\/\//i.test(t)) t = 'https://' + t;
+    try {
+      const u = new URL(t); if (!/\./.test(u.hostname) || /\s/.test(t)) return null;
+      if (/(^|\.)(instagram|tiktok)\.com$/.test(u.hostname)) u.search = ''; // śledzące dodatki; ten sam film = ten sam adres
+      u.hash = ''; return u.href;
+    } catch (e) { return null; }
+  }
+  const linkMsg = (t, err) => { $('linkMsg').textContent = t; $('linkMsg').classList.toggle('err', !!err); };
+  let fetching = false;
+  async function openLink(text, cookies) {
+    const url = tidy(text); $('help').hidden = $('useCookies').hidden = true;
+    if (!url) return linkMsg('To nie wygląda na link.', true);
+    if (fetching) return;
+    fetching = true; $('linkGo').disabled = true;
+    try {
+      const id = 'link|' + url, meta = await idb('meta', 'readonly', (s) => s.get(id)), old = meta && await idb('blobs', 'readonly', (s) => s.get(id));
+      if (old) { linkMsg(''); return void load(old, meta); } // już pobrane: poprawki i pętle zostają
+      linkMsg('Pobieram…');
+      const head = { headers: { 'X-Tanbur': '1' } };
+      const helper = await fetch('../api/ping', head).then((r) => (r.ok ? r.json() : {})).then((j) => j.tanbur === true).catch(() => false);
+      let blob = null, name = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() || 'wideo').replace(/\.[^.]+$/, '');
+      if (helper) {
+        const r = await fetch(`../api/fetch?url=${encodeURIComponent(url)}${cookies ? '&cookies=1' : ''}`, head);
+        if (!r.ok) {
+          const e = await r.json().catch(() => ({}));
+          $('useCookies').hidden = e.error !== 'login' || !!cookies;
+          return linkMsg((e.text || 'Nie udało się pobrać.') + (e.error === 'login' && cookies ? ' Zaloguj się w Chrome i spróbuj ponownie.' : ''), true);
+        }
+        name = decodeURIComponent(r.headers.get('X-Title') || '') || name; blob = await r.blob();
+      } else { // bez pomocnika działa tylko bezpośredni adres pliku, jeśli serwer na to pozwala
+        const r = await fetch(url).catch(() => null), type = r && r.ok ? r.headers.get('Content-Type') || '' : '';
+        if (/^(video|audio)\//.test(type)) blob = await r.blob();
+      }
+      if (!blob) { $('localLink').href = 'http://localhost:8765/tanbur/?url=' + encodeURIComponent(url); $('help').hidden = false; return linkMsg('Ten link trzeba otworzyć na komputerze.', true); }
+      linkMsg(''); load(blob, fresh(id, name));
+    } catch (e) { linkMsg('Połączenie przerwane. Sprawdź, czy okno programu Tanbur jest otwarte.', true); } finally { fetching = false; $('linkGo').disabled = false; }
   }
 
   /* ---------- transkrypcja ---------- */
@@ -427,7 +467,7 @@
       const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('span'), nm = document.createElement('span'), sm = document.createElement('small'), k = document.createElement('span'), del = document.createElement('button');
       n.className = 'n'; n.textContent = String(i + 1).padStart(2, '0'); nm.className = 'nm'; nm.textContent = m.name; k.className = 'm'; k.textContent = m.open == null ? '' : noteName(Math.round(m.open));
       sm.textContent = m.loops.length ? `fragmenty: ${m.loops.length}` : ''; nm.append(sm); b.append(n, nm, k); if (S && S.id === m.id) b.setAttribute('aria-current', 'true');
-      b.onclick = async () => { $('lib').hidden = true; if (S && S.id === m.id) return; const f = await idb('blobs', 'readonly', (s) => s.get(m.id)); if (f) load(f, m); };
+      b.onclick = async () => { $('lib').hidden = true; if (S && S.id === m.id) { if (app.dataset.state === 'empty') $('openNew').click(); return; } const f = await idb('blobs', 'readonly', (s) => s.get(m.id)); if (f) load(f, m); };
       del.className = 'del'; del.textContent = 'Usuń'; let sure = false;
       del.onclick = async () => { if (!sure) { sure = true; del.textContent = 'Na pewno?'; del.style.color = 'var(--red)'; return; } if (S && S.id === m.id) { stored = false; } await idb('blobs', 'readwrite', (s) => s.delete(m.id)); await idb('meta', 'readwrite', (s) => s.delete(m.id)); renderLib(); };
       li.append(b, del); box.append(li);
@@ -439,13 +479,21 @@
   function renderAll() { shown = ''; renderDials(); renderLoop(); renderNote(); drawUsed(); applyView(); $('mirror').setAttribute('aria-pressed', !!S.mirror); dirty = true; }
 
   /* ---------- wejście ---------- */
-  for (const id of ['file', 'file2']) $(id).addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });
+  $('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });
+  $('openNew').onclick = () => {
+    if (app.dataset.state === 'open') { stop(); app.dataset.state = 'empty'; $('link').focus(); } else if (S) { app.dataset.state = 'open'; dirty = true; }
+    $('openNew').textContent = S && app.dataset.state === 'empty' ? 'Wróć' : 'Otwórz';
+  };
+  $('linkForm').onsubmit = (e) => { e.preventDefault(); openLink($('link').value); };
+  $('useCookies').onclick = () => openLink($('link').value, true);
+  $('copyCmd').onclick = () => navigator.clipboard.writeText($('cmd').textContent).then(() => { $('copyCmd').textContent = 'Skopiowane'; }).catch(() => getSelection().selectAllChildren($('cmd')));
+  addEventListener('paste', (e) => { if (e.target.closest && e.target.closest('input')) return; const u = tidy(e.clipboardData.getData('text')); if (u) { if (app.dataset.state === 'open') $('openNew').click(); $('link').value = u; openLink(u); } });
   addEventListener('dragover', (e) => e.preventDefault());
   addEventListener('drop', (e) => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
   addEventListener('resize', () => { applyView(); dirty = true; });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { document.querySelectorAll('.sheet').forEach((s) => { s.hidden = true; }); if (S && sel >= 0) { sel = -1; renderNote(); } return; }
-    if (!S || !buf || e.metaKey || e.ctrlKey || e.altKey || !$('lib').hidden || !$('tune').hidden) return;
+    if (!S || !buf || app.dataset.state !== 'open' || e.metaKey || e.ctrlKey || e.altKey || !$('lib').hidden || !$('tune').hidden) return;
     const edit = sel >= 0, k = {
       ' ': toggle, ArrowUp: () => (edit ? moveFret(1) : setTempo(S.tempo + 5)), ArrowDown: () => (edit ? moveFret(-1) : setTempo(S.tempo - 5)),
       ArrowLeft: () => seek(here() - 1), ArrowRight: () => seek(here() + 1), a: () => $('setA').click(), b: () => $('setB').click(), l: () => $('loop').click(),
@@ -455,7 +503,9 @@
   });
 
   buildNeck(); colors(); requestAnimationFrame(frame);
-  (async () => { // wróć do ostatniego nagrania
+  (async () => { // link z adresu strony albo powrót do ostatniego nagrania
+    const u = new URLSearchParams(location.search).get('url');
+    if (u) { history.replaceState(null, '', location.pathname); $('link').value = u; return openLink(u); }
     const id = localStorage.getItem('tanbur-last'); if (!id) return;
     const [m, f] = await Promise.all([idb('meta', 'readonly', (s) => s.get(id)), idb('blobs', 'readonly', (s) => s.get(id))]);
     if (m && f && !S) load(f, m);

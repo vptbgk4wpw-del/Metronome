@@ -59,7 +59,8 @@ Osobna strona w folderze [`tanbur/`](tanbur/), czyli adres `https://<użytkownik
 
 | Element | Działanie |
 |---|---|
-| Otwórz / Nagrania | plik wideo lub audio; nagrania, pętle i poprawki zostają w pamięci przeglądarki na tym urządzeniu, nic nie jest wysyłane |
+| Wklej link | pobiera wideo z Instagrama, YouTube'a itd.; wymaga programu na komputerze (niżej). Ten sam link otwarty drugi raz wczytuje się z pamięci razem z pętlami i poprawkami |
+| Otwórz / Nagrania | nowy link albo plik wideo / audio; nagrania, pętle i poprawki zostają w pamięci przeglądarki na tym urządzeniu |
 | Wideo | dwa palce lub kółko = przybliżenie (np. na gryf), dwukrotne dotknięcie = zbliżenie / całość, „Lustro” = odbicie |
 | Gryf | 14 progów, podwójna struna melodyczna u góry, niższa na dole. Czerwona kropka = teraz, pusta = następny próg, czarne = progi użyte w pętli |
 | Nuty | cyfra = próg, długość kreski = czas, poprzeczne kreski = szybkie uderzenia (szorr). Przeciągnij, aby przewijać; dwa palce / kółko = skala; **dotknij nuty**, aby ją poprawić, podzielić lub usunąć |
@@ -68,8 +69,18 @@ Osobna strona w folderze [`tanbur/`](tanbur/), czyli adres `https://<użytkownik
 | Tonika | dźwięk pustej struny. Zmiana transponuje nagranie do Twojego stroju (progi zostają te same); pierwszy krok wyrównuje do A = 440. „Tonika ↗” = korekta rozpoznanego stroju |
 | Klawiatura | spacja, ←→ = 1 s, ↑↓ = tempo (lub próg zaznaczonej nuty), A, B, L = pętla, Home |
 
-**Instagram:** strona nie może sama pobrać rolki, więc najpierw zapisz ją jako plik i otwórz.
+### Wideo z linku
 
-**Dokładność:** transkrypcja jest automatyczna i była sprawdzana na syntetycznych frazach (`tanbur/test/`), nie na prawdziwych nagraniach. Zakłada melodię na strunie melodycznej i progi co pół tonu; odchyłka w centach obok nazwy dźwięku pokazuje faktyczną intonację. Śpiew, daf albo drugi instrument w tle pogarszają wynik. Jeśli wszystkie progi są przesunięte, popraw pustą strunę w „Tonika ↗”.
+Przeglądarka nie pozwala stronie pobierać filmów z Instagrama, dlatego robi to mały program na komputerze ([`tanbur/pomocnik.py`](tanbur/pomocnik.py), używa [yt-dlp](https://github.com/yt-dlp/yt-dlp)). Instalacja i aktualizacja na Macu lub Linuksie, w Terminalu:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vptbgk4wpw-del/Metronome/main/tanbur/instaluj.sh | bash
+```
+
+Program otwiera `http://localhost:8765/tanbur/` w Chrome. Następnym razem wystarczy dwukrotnie kliknąć `Tanbur.command` w folderze `~/Tanbur`. Działa tylko na tym komputerze, dopóki okno Terminala jest otwarte. Wymaga Pythona 3.
+
+Jeśli serwis zażąda zalogowania, pojawi się „Użyj mojego logowania z Chrome”: yt-dlp odczyta wtedy ciasteczka z Chrome na tym komputerze i wyśle je tylko do serwisu z linku (macOS zapyta o dostęp do pęku kluczy). Na telefonie, albo bez programu, zapisz film jako plik i otwórz go.
+
+**Dokładność:** transkrypcja jest automatyczna i była sprawdzana na syntetycznych frazach (`tanbur/test/`) oraz wyrywkowo na jednej prawdziwej rolce (dwa tanbury), przez porównanie z ułożeniem palców na wideo. Zakłada melodię na strunie melodycznej i progi co pół tonu; odchyłka w centach obok nazwy dźwięku pokazuje faktyczną intonację. Śpiew, daf albo drugi instrument w tle pogarszają wynik. Jeśli wszystkie progi są przesunięte, popraw pustą strunę w „Tonika ↗”.
 
 Testy: `node tanbur/test/transcribe.test.js` i `node tanbur/test/stretch.test.js`.

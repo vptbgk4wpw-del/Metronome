@@ -13,6 +13,8 @@ const cases = [
   { name: 'Bb3 kwinta mocny burdon', open: 58.3, lower: 7, seed: 10, drone: 1 },
   { name: 'C4 kwarta', open: 60, lower: 5, seed: 11 },
   { name: 'D4 kwinta', open: 62.1, lower: 7, seed: 12, speed: 0.16 },
+  { name: 'G#3 kwinta, telefon', open: 56, lower: 7, seed: 14, hp: 230, drone: 0.9, min: 0.7 },
+  { name: 'B3 kwarta, telefon', open: 59, lower: 5, seed: 15, hp: 230 },
   { name: 'F3 kwarta', open: 53, lower: 5, seed: 13 },
 ];
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
@@ -33,7 +35,7 @@ function run(c) {
   if (process.env.DEBUG) for (const n of truth) for (let t = n.t + 0.005; t < n.t + n.d; t += 0.01) {
     const g = got.find((q) => t >= q.t && t < q.t + q.d), k = n.p + '→' + (g ? g.p : '-'); if (!g || g.p !== n.p) mix[k] = (mix[k] || 0) + 1;
   }
-  return { fail: F < 0.85 || (!openOk && c.drone !== 0),
+  return { fail: F < (c.min || 0.85) || (!openOk && c.drone !== 0),
     line: [c.name.padEnd(24), 'F1', F.toFixed(2), 'P', P.toFixed(2), 'R', R.toFixed(2), 'czas', (hit / tot).toFixed(2),
       'strój', est.open.toFixed(2), '/' + c.lower + '→' + est.lower, openOk ? 'ok' : 'ŹLE', (Date.now() - t0) + 'ms/' + (x.length / 48000).toFixed(0) + 's'].join(' ')
       + (process.env.DEBUG ? '\n    ' + Object.entries(mix).sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e.join(':')).join('  ') : '') };

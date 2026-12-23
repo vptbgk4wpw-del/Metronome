@@ -26,7 +26,7 @@ function string(out, sr, events, gain, end, rnd, bright) {
 }
 
 /* notes: [{t, d, p, tremolo?}] — p = próg na strunie melodycznej */
-function render({ notes, open, lower, sr = 48000, seed = 7, noise = 0.004, drone = 0.6, reverb = 0.2 }) {
+function render({ notes, open, lower, sr = 48000, seed = 7, noise = 0.004, drone = 0.6, reverb = 0.2, hp = 0 }) {
   const rnd = rng(seed), end = notes[notes.length - 1].t + notes[notes.length - 1].d + 0.4;
   const out = new Float32Array(Math.ceil((end + 0.2) * sr));
   const mel = [], low = [];
@@ -42,6 +42,8 @@ function render({ notes, open, lower, sr = 48000, seed = 7, noise = 0.004, drone
   string(out, sr, mel.map((e) => ({ ...e, t: e.t + 0.002, m: e.m + 0.03 })), 0.5, end, rnd, 0.55); // podwójny chór
   if (drone) string(out, sr, low, drone, end, rnd, 0.4);
   if (reverb) for (const [ms, g] of [[31, 0.5], [47, 0.4], [73, 0.3], [113, 0.2]]) { const d = Math.round(ms * sr / 1000); for (let i = out.length - 1; i >= d; i--) out[i] += reverb * g * out[i - d]; }
+  // mikrofon telefonu: filtr górnoprzepustowy (4 × jednobiegunowy)
+  if (hp) for (let k = 0; k < 4; k++) { const a = Math.exp(-2 * Math.PI * hp / sr); let px = 0, y = 0; for (let i = 0; i < out.length; i++) { const v = out[i]; y = a * (y + v - px); px = v; out[i] = y; } }
   let pk = 0; for (const v of out) pk = Math.max(pk, Math.abs(v));
   for (let i = 0; i < out.length; i++) out[i] = out[i] / pk * 0.8 + (rnd() * 2 - 1) * noise;
   return out;
